@@ -8,7 +8,7 @@ const products = [
     category: "Shoes",
     condition: "Very good",
     location: "Bamenda",
-    image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600",
+  image: require("../../assets/products/nike.png"),
     featured: true,
   },
   {
@@ -19,7 +19,7 @@ const products = [
     category: "Electronics",
     condition: "Good",
     location: "Buea",
-    image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=600",
+    image:require("../../assets/products/Canon.jpg"), 
     featured: true,
   },
   {

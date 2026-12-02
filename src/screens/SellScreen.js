@@ -7,18 +7,25 @@ import {
   TextInput,
   TouchableOpacity,
   Image,
+  Alert,
 } from "react-native";
+
 import { Ionicons } from "@expo/vector-icons";
+import { useProducts } from "../context/ProductsContext";
 import colors from "../theme/colors";
 import * as ImagePicker from "expo-image-picker";
+
 export default function SellScreen() {
+  const { addProduct } = useProducts();
+
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
   const [condition, setCondition] = useState("");
-  const [location, setLocation] = useState("");
+  const [usagePeriod, setUsagePeriod] = useState("");
   const [description, setDescription] = useState("");
-const [photos, setPhotos] = useState([]);
+  const [photos, setPhotos] = useState([]);
+
   const categories = [
     "Electronics",
     "Fashion",
@@ -29,58 +36,207 @@ const [photos, setPhotos] = useState([]);
     "Sports",
     "Other",
   ];
-const pickImages = async () => {
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images"],
-    allowsMultipleSelection: true,
-    selectionLimit: 5,
-    quality: 0.8,
-  });
 
-  if (!result.canceled) {
-    setPhotos(result.assets);
-  }
-};
-  const conditions = ["Like new", "Very good", "Good", "Fair"];
+  const conditions = [
+    "Like new",
+    "Very good",
+    "Good",
+    "Fair",
+  ];
+
+  const usagePeriods = [
+    "Never used",
+    "Less than 1 month",
+    "1–6 months",
+    "6 months – 1 year",
+    "1–2 years",
+    "2–5 years",
+    "More than 5 years",
+  ];
+
+  // PICK PRODUCT PHOTOS
+  const pickImages = async () => {
+    const remainingSlots = 5 - photos.length;
+
+    if (remainingSlots <= 0) {
+      Alert.alert(
+        "Photo Limit",
+        "You can only upload a maximum of 5 photos."
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsMultipleSelection: true,
+      selectionLimit: remainingSlots,
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setPhotos((previousPhotos) => [
+        ...previousPhotos,
+        ...result.assets.slice(0, remainingSlots),
+      ]);
+    }
+  };
+
+  // REMOVE PHOTO
+  const removePhoto = (index) => {
+    setPhotos((previousPhotos) =>
+      previousPhotos.filter((_, i) => i !== index)
+    );
+  };
+
+  // POST LISTING
+  const handlePost = () => {
+    if (
+      !title.trim() ||
+      !price.trim() ||
+      !category ||
+      !condition ||
+      !usagePeriod ||
+      !description.trim()
+    ) {
+      Alert.alert(
+        "Missing Information",
+        "Please complete all the required fields."
+      );
+      return;
+    }
+
+    if (photos.length === 0) {
+      Alert.alert(
+        "No Image",
+        "Please add at least one product image."
+      );
+      return;
+    }
+
+    const numericPrice = Number(price);
+
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      Alert.alert(
+        "Invalid Price",
+        "Please enter a valid price."
+      );
+      return;
+    }
+
+    Alert.alert(
+      "Confirm Listing",
+      "Do you want to post this listing?",
+      [
+        {
+          text: "No",
+          style: "cancel",
+        },
+        {
+          text: "Post",
+          onPress: () => {
+            const newProduct = {
+              id: Date.now().toString(),
+              name: title.trim(),
+              price: numericPrice,
+              category,
+              condition,
+              usagePeriod,
+              location: "Bamenda",
+              description: description.trim(),
+              image: photos[0].uri,
+              images: photos.map((photo) => photo.uri),
+              featured: false,
+            };
+
+            addProduct(newProduct);
+
+            Alert.alert(
+              "Success!",
+              "Your item has been posted successfully."
+            );
+
+            // CLEAR FORM
+            setTitle("");
+            setPrice("");
+            setCategory("");
+            setCondition("");
+            setUsagePeriod("");
+            setDescription("");
+            setPhotos([]);
+          },
+        },
+      ]
+    );
+  };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.container}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* HEADER */}
       <View style={styles.header}>
         <Text style={styles.title}>Sell an item</Text>
+
         <Text style={styles.subtitle}>
           Turn things you no longer need into money.
         </Text>
       </View>
 
-      {/* Photo Upload Placeholder */}
-      {/* Photo Upload */}
-<Text style={styles.label}>Photos ({photos.length}/5)</Text>
+      {/* PHOTO UPLOAD */}
+      <Text style={styles.label}>
+        Product Photos ({photos.length}/5)
+      </Text>
 
-<ScrollView horizontal showsHorizontalScrollIndicator={false}>
-  <TouchableOpacity style={styles.photoUpload} onPress={pickImages}>
-    <Ionicons name="camera-outline" size={30} color={colors.primary} />
-    <Text style={styles.photoText}>Add photos</Text>
-  </TouchableOpacity>
-
-  {photos.map((photo, index) => (
-    <View key={index} style={styles.photoPreview}>
-      <Image
-        source={{ uri: photo.uri }}
-        style={styles.previewImage}
-      />
-
-      <TouchableOpacity
-        style={styles.removePhoto}
-        onPress={() => setPhotos(photos.filter((_, i) => i !== index))}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
       >
-        <Ionicons name="close-circle" size={22} color="#FFFFFF" />
-      </TouchableOpacity>
-    </View>
-  ))}
-</ScrollView>
+        {photos.length < 5 && (
+          <TouchableOpacity
+            style={styles.photoUpload}
+            onPress={pickImages}
+          >
+            <Ionicons
+              name="camera-outline"
+              size={30}
+              color={colors.primary}
+            />
 
-      {/* Item Title */}
+            <Text style={styles.photoText}>
+              Add photos
+            </Text>
+
+            <Text style={styles.photoHint}>
+              Up to 5 photos
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {photos.map((photo, index) => (
+          <View key={index} style={styles.photoPreview}>
+            <Image
+              source={{ uri: photo.uri }}
+              style={styles.previewImage}
+            />
+
+            <TouchableOpacity
+              style={styles.removePhoto}
+              onPress={() => removePhoto(index)}
+            >
+              <Ionicons
+                name="close-circle"
+                size={22}
+                color="#FFFFFF"
+              />
+            </TouchableOpacity>
+          </View>
+        ))}
+      </ScrollView>
+
+      {/* ITEM NAME */}
       <Text style={styles.label}>Item name</Text>
+
       <TextInput
         style={styles.input}
         placeholder="e.g. iPhone 13, Nike sneakers..."
@@ -88,8 +244,9 @@ const pickImages = async () => {
         onChangeText={setTitle}
       />
 
-      {/* Price */}
+      {/* PRICE */}
       <Text style={styles.label}>Price (FCFA)</Text>
+
       <TextInput
         style={styles.input}
         placeholder="Enter your price"
@@ -98,8 +255,9 @@ const pickImages = async () => {
         onChangeText={setPrice}
       />
 
-      {/* Category */}
+      {/* CATEGORY */}
       <Text style={styles.label}>Category</Text>
+
       <View style={styles.optionsContainer}>
         {categories.map((item) => (
           <TouchableOpacity
@@ -122,8 +280,13 @@ const pickImages = async () => {
         ))}
       </View>
 
-      {/* Condition */}
-      <Text style={styles.label}>Condition</Text>
+      {/* CONDITION */}
+      <Text style={styles.label}>Item Condition</Text>
+
+      <Text style={styles.helperText}>
+        What is the current condition of this item?
+      </Text>
+
       <View style={styles.optionsContainer}>
         {conditions.map((item) => (
           <TouchableOpacity
@@ -146,29 +309,95 @@ const pickImages = async () => {
         ))}
       </View>
 
-      {/* Location */}
-      <Text style={styles.label}>Location</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="e.g. Bamenda, Cameroon"
-        value={location}
-        onChangeText={setLocation}
-      />
+      {/* USAGE PERIOD */}
+      <Text style={styles.label}>
+        How long has this item been used?
+      </Text>
 
-      {/* Description */}
+      <Text style={styles.helperText}>
+        Help buyers understand the item's usage history.
+      </Text>
+
+      <View style={styles.usageContainer}>
+        {usagePeriods.map((item) => (
+          <TouchableOpacity
+            key={item}
+            style={[
+              styles.usageOption,
+              usagePeriod === item && styles.selectedOption,
+            ]}
+            onPress={() => setUsagePeriod(item)}
+          >
+            <Ionicons
+              name={
+                usagePeriod === item
+                  ? "radio-button-on"
+                  : "radio-button-off"
+              }
+              size={18}
+              color={
+                usagePeriod === item
+                  ? colors.primary
+                  : colors.secondaryText
+              }
+            />
+
+            <Text
+              style={[
+                styles.optionText,
+                usagePeriod === item &&
+                  styles.selectedOptionText,
+              ]}
+            >
+              {item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* LOCATION */}
+      <Text style={styles.label}>Location</Text>
+
+      <View style={styles.locationBox}>
+        <Ionicons
+          name="location-outline"
+          size={20}
+          color={colors.primary}
+        />
+
+        <Text style={styles.locationText}>
+          Bamenda, Cameroon
+        </Text>
+      </View>
+
+      {/* DESCRIPTION */}
       <Text style={styles.label}>Description</Text>
+
       <TextInput
-        style={[styles.input, styles.descriptionInput]}
+        style={[
+          styles.input,
+          styles.descriptionInput,
+        ]}
         placeholder="Describe your item, its features, and any defects..."
         multiline
         value={description}
         onChangeText={setDescription}
       />
 
-      {/* Submit Button */}
-      <TouchableOpacity style={styles.submitButton}>
-        <Text style={styles.submitButtonText}>Post listing</Text>
-        <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+      {/* POST BUTTON */}
+      <TouchableOpacity
+        style={styles.submitButton}
+        onPress={handlePost}
+      >
+        <Text style={styles.submitButtonText}>
+          Post listing
+        </Text>
+
+        <Ionicons
+          name="arrow-forward"
+          size={18}
+          color="#FFFFFF"
+        />
       </TouchableOpacity>
 
       <View style={{ height: 35 }} />
@@ -208,6 +437,13 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
 
+  helperText: {
+    fontSize: 12,
+    color: colors.secondaryText,
+    marginBottom: 12,
+    marginTop: -3,
+  },
+
   input: {
     backgroundColor: colors.white,
     borderWidth: 1,
@@ -220,6 +456,7 @@ const styles = StyleSheet.create({
   },
 
   photoUpload: {
+    width: 120,
     height: 145,
     borderWidth: 1.5,
     borderStyle: "dashed",
@@ -241,6 +478,28 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.secondaryText,
     marginTop: 4,
+  },
+
+  photoPreview: {
+    width: 120,
+    height: 145,
+    borderRadius: 15,
+    overflow: "hidden",
+    marginLeft: 10,
+    position: "relative",
+  },
+
+  previewImage: {
+    width: "100%",
+    height: "100%",
+  },
+
+  removePhoto: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    borderRadius: 15,
   },
 
   optionsContainer: {
@@ -274,6 +533,40 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
+  usageContainer: {
+    gap: 9,
+  },
+
+  usageOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+
+  locationBox: {
+    height: 52,
+    backgroundColor: colors.primaryLight,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 15,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  locationText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+
   descriptionInput: {
     height: 120,
     paddingTop: 14,
@@ -296,25 +589,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "800",
   },
-  photoPreview: {
-  width: 120,
-  height: 145,
-  borderRadius: 15,
-  overflow: "hidden",
-  marginLeft: 10,
-  position: "relative",
-},
-
-previewImage: {
-  width: "100%",
-  height: "100%",
-},
-
-removePhoto: {
-  position: "absolute",
-  top: 5,
-  right: 5,
-  backgroundColor: "rgba(0,0,0,0.5)",
-  borderRadius: 15,
-},
 });

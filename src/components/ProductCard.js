@@ -1,75 +1,102 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
   Text,
   Image,
   StyleSheet,
   TouchableOpacity,
+  Animated,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import colors from "../theme/colors";
 
 export default function ProductCard({ product, onPress }) {
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(25)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 650,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 650,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
   return (
-    <TouchableOpacity
-      style={styles.card}
-      activeOpacity={0.85}
-      onPress={onPress}
+    <Animated.View
+      style={{
+        opacity: fadeAnim,
+        transform: [{ translateY: slideAnim }],
+      }}
     >
-      {/* Product Image */}
-      <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: product.image }}
-          style={styles.image}
-          resizeMode="cover"
-        />
-
-        {/* Favorite Icon */}
-        <TouchableOpacity style={styles.favoriteButton}>
-          <Ionicons
-            name="heart-outline"
-            size={18}
-            color={colors.text}
+      <TouchableOpacity
+        style={styles.card}
+        activeOpacity={0.85}
+        onPress={onPress}
+      >
+        {/* Product Image */}
+        <View style={styles.imageContainer}>
+          <Image
+            source={{ uri: product.image }}
+            style={styles.image}
+            resizeMode="cover"
           />
-        </TouchableOpacity>
 
-        {/* Product Condition */}
-        <View style={styles.conditionBadge}>
-          <Text style={styles.conditionText}>
-            {product.condition}
-          </Text>
+          {/* Favorite Icon */}
+          <TouchableOpacity style={styles.favoriteButton}>
+            <Ionicons
+              name="heart-outline"
+              size={18}
+              color={colors.text}
+            />
+          </TouchableOpacity>
+
+          {/* Product Condition */}
+          <View style={styles.conditionBadge}>
+            <Text style={styles.conditionText}>
+              {product.condition}
+            </Text>
+          </View>
         </View>
-      </View>
 
-      {/* Product Details */}
-      <View style={styles.details}>
-        <Text style={styles.productName} numberOfLines={1}>
-          {product.name}
-        </Text>
-
-        <Text style={styles.price}>
-          {product.price.toLocaleString("en-US")} FCFA
-        </Text>
-
-        {product.oldPrice ? (
-          <Text style={styles.oldPrice}>
-            {product.oldPrice.toLocaleString("en-US")} FCFA
+        {/* Product Details */}
+        <View style={styles.details}>
+          <Text style={styles.productName} numberOfLines={1}>
+            {product.name}
           </Text>
-        ) : null}
 
-        {/* Location */}
-        <View style={styles.locationRow}>
-          <Ionicons
-            name="location-outline"
-            size={13}
-            color={colors.secondaryText}
-          />
-          <Text style={styles.location}>
-            {product.location}
+          <Text style={styles.price}>
+            {product.price.toLocaleString("en-US")} FCFA
           </Text>
+
+          {product.oldPrice ? (
+            <Text style={styles.oldPrice}>
+              {product.oldPrice.toLocaleString("en-US")} FCFA
+            </Text>
+          ) : null}
+
+          {/* Location */}
+          <View style={styles.locationRow}>
+            <Ionicons
+              name="location-outline"
+              size={13}
+              color={colors.secondaryText}
+            />
+
+            <Text style={styles.location}>
+              Bamenda
+            </Text>
+          </View>
         </View>
-      </View>
-    </TouchableOpacity>
+      </TouchableOpacity>
+    </Animated.View>
   );
 }
 

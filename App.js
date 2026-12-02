@@ -2,13 +2,17 @@
 import React from "react";
 import { StatusBar } from "expo-status-bar";
 import { NavigationContainer } from "@react-navigation/native";
-import BottomTabNavigator from "./src/navigation/BottomTabNavigator";
+
+import RootNavigator from "./src/navigation/RootNavigator";
+import { ProductsProvider } from "./src/context/ProductsContext";
 
 export default function App() {
   return (
-    <NavigationContainer>
-      <StatusBar style="dark" />
-      <BottomTabNavigator />
-    </NavigationContainer>
+    <ProductsProvider>
+      <NavigationContainer>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </NavigationContainer>
+    </ProductsProvider>
   );
 }

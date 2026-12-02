@@ -14,7 +14,7 @@ import colors from "../theme/colors";
 import products from "../data/products";
 import ProductCard from "../components/ProductCard";
 
-export default function ExploreScreen() {
+export default function ExploreScreen({ navigation }) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
 
@@ -119,7 +119,12 @@ export default function ExploreScreen() {
         {filteredProducts.length > 0 ? (
           filteredProducts.map((product) => (
             <View key={product.id} style={styles.productItem}>
-              <ProductCard product={product} onPress={() => {}} />
+              <ProductCard
+  product={product}
+  onPress={() =>
+    navigation.navigate("ProductDetails", { product })
+  }
+/>
             </View>
           ))
         ) : (
